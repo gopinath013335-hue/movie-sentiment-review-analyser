@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Movie Review Sentiment Analyzer</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root {
+      --accent1:#ff7e5f; --accent2:#feb47b;
+      --accent3:#2193b0; --accent4:#6dd5ed;
+    }
+    html,body { height:100%; margin:0; padding:0; overflow:hidden; font-family:Arial, sans-serif;}
+    body {
+      display:flex; justify-content:center; align-items:center;
+      background: linear-gradient(-45deg, var(--accent1), var(--accent2), var(--accent3), var(--accent4));
+      background-size:400% 400%;
+      animation: bgMove 18s ease infinite;
+      color:#fff;
+    }
+    @keyframes bgMove {
+      0%{background-position:0% 50%}
+      50%{background-position:100% 50%}
+      100%{background-position:0% 50%}
+    }
+    /* Floating circles */
+    .background-shapes {position:fixed; inset:0; pointer-events:none; z-index:0;}
+    .background-shapes span {
+      position:absolute; display:block; border-radius:50%;
+      background: rgba(255,255,255,0.15);
+      bottom:-200px;
+      animation: floatUp linear infinite;
+    }
+    .background-shapes span:nth-child(1){ left:10%; width:120px; height:120px; animation-duration:22s; animation-delay:0s;}
+    .background-shapes span:nth-child(2){ left:25%; width:90px; height:90px; animation-duration:18s; animation-delay:2s;}
+    .background-shapes span:nth-child(3){ left:40%; width:180px; height:180px; animation-duration:26s; animation-delay:4s;}
+    .background-shapes span:nth-child(4){ left:60%; width:150px; height:150px; animation-duration:24s; animation-delay:1s;}
+    .background-shapes span:nth-child(5){ left:75%; width:100px; height:100px; animation-duration:20s; animation-delay:3s;}
+    .background-shapes span:nth-child(6){ left:88%; width:200px; height:200px; animation-duration:30s; animation-delay:5s;}
+    @keyframes floatUp {0% {transform: translateY(0) rotate(0deg); opacity:0;} 20% {opacity:1;} 100% {transform: translateY(-1200px) rotate(360deg); opacity:0;}}
+
+    /* Floating movie emojis */
+    .movie-icons {position:fixed; inset:0; pointer-events:none; z-index:1; font-size:100px; opacity:0.7;}
+    .movie-icons span {position:absolute; animation: floatIcons linear infinite;}
+    .movie-icons span:nth-child(1){ left:15%; bottom:-100px; animation-duration:3s; animation-delay:0.3s;}
+    .movie-icons span:nth-child(2){ left:35%; bottom:-120px; animation-duration:5s; animation-delay:0.4s;}
+    .movie-icons span:nth-child(3){ left:55%; bottom:-140px; animation-duration:10s; animation-delay:0.2s;}
+    .movie-icons span:nth-child(4){ left:75%; bottom:-160px; animation-duration:7s; animation-delay:0.3s;}
+    .movie-icons span:nth-child(5){ left:90%; bottom:-180px; animation-duration:6s; animation-delay:0.5s;}
+    @keyframes floatIcons {0% {transform: translateY(0) rotate(0deg); opacity:0;} 15% {opacity:1;} 100% {transform: translateY(-1100px) rotate(360deg); opacity:0;}}
+
+    /* Sparkles */
+    .sparkles {position:fixed; inset:0; z-index:0; pointer-events:none;}
+    .sparkle {position:absolute; width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,0.9); opacity:0; animation: twinkle 3s infinite;}
+    .sparkle.s1{ top:15%; left:20%; animation-delay:0.5s;}
+    .sparkle.s2{ top:35%; left:70%; animation-delay:1s;}
+    .sparkle.s3{ top:55%; left:50%; animation-delay:1.5s;}
+    .sparkle.s4{ top:75%; left:30%; animation-delay:2s;}
+    .sparkle.s5{ top:45%; left:85%; animation-delay:2.5s;}
+    @keyframes twinkle {0%{opacity:0; transform:scale(0.5);} 40%{opacity:1; transform:scale(1.2);} 100%{opacity:0; transform:scale(0.5);}}
+
+    /* Foreground card */
+    .container {
+      position:relative; z-index:3; width:600px; max-width:90%;
+      background: rgba(20,15,10,0.75); border-radius:22px; padding:40px;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.55); backdrop-filter: blur(6px);
+      animation: cardIn 0.8s ease;
+    }
+    @keyframes cardIn {from {transform: translateY(-20px) scale(0.96); opacity:0} to {transform: none; opacity:1}}
+    .title {font-size:30px; font-weight:700; margin-bottom:22px; display:flex; align-items:center; gap:10px;}
+    .title .emoji { font-size:30px; }
+    input[type="text"] {width:100%; padding:14px 16px; border-radius:12px; border:none; font-size:16px; background:#fff; color:#222; box-sizing:border-box; transition: box-shadow .25s, transform .15s;}
+    input[type="text"]:focus {outline:none; box-shadow:0 6px 22px rgba(255,152,0,0.25); transform:translateY(-1px);}
+    .actions {display:flex; justify-content:center; margin-top:20px;}
+    button {background: linear-gradient(180deg,#ffb347,#ff9800); border:none; color:#fff; padding:14px 30px; border-radius:12px; cursor:pointer; font-weight:700; box-shadow:0 10px 30px rgba(255,0,0,0.35); transition: transform .25s, box-shadow .25s;}
+    button:hover {transform:translateY(-4px) scale(1.05); box-shadow:0 22px 42px rgba(0,0,0,0.45);}
+
+    /* Popup result */
+    .result-popup {position:fixed; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; z-index:9999; background: rgba(0,0,0,0.45); animation: popupIn 0.5s ease forwards;}
+    .result-popup .popup-text {display:flex; align-items:center; justify-content:center; gap:16px; margin:0 16px; font-weight:900; text-align:center; font-size:clamp(48px,9vw,120px); text-shadow:0 6px 30px rgba(0,0,0,0.6);}
+    .result-popup .popup-text .emoji {font-size:clamp(40px,6vw,96px); line-height:1; filter: drop-shadow(0 6px 18px rgba(0,0,0,0.45));}
+    .result-popup .popup-text .word {-webkit-background-clip:text; background-clip:text;-webkit-text-fill-color: unset;color: white;}
+    .result-popup.positive .popup-text .word {background: none;color: #00ff1aff;-webkit-background-clip: unset;}
+    .result-popup.negative .popup-text .word {background: none;color: #cb0000ff;-webkit-background-clip: unset;}
+    .result-popup .try-again {margin-top:18px; display:inline-block; padding:10px 20px; background: rgba(255,255,255,0.1); border-radius:12px; color:#fff; font-weight:700; text-decoration:none;}
+    @keyframes popupIn {0%{transform:scale(0.6);opacity:0;}70%{transform:scale(1.12);opacity:1;}100%{transform:scale(1);}}
+  </style>
+</head>
+<body>
+  <div class="background-shapes"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="movie-icons"><span>🎬</span><span>🎥</span><span>🍿</span><span>🎬</span><span>🎥</span></div>
+  <div class="sparkles"><div class="sparkle s1"></div><div class="sparkle s2"></div><div class="sparkle s3"></div><div class="sparkle s4"></div><div class="sparkle s5"></div></div>
+
+  <div class="container" id="card" {% if result %}style="display:none;"{% endif %}>
+    <div class="title"><span class="emoji">🎬</span><span>Movie Review Sentiment Analyzer</span></div>
+    <form method="POST">
+      <input type="text" name="review" placeholder="Type your review here..." required />
+      <div class="actions"><button type="submit">Analyze</button></div>
+    </form>
+  </div>
+
+  {% if result %}
+  <div id="result-popup" class="result-popup {% if 'Positive' in result %}positive{% else %}negative{% endif %}">
+    <div class="popup-text">
+      <span class="emoji">{% if 'Positive' in result %}😊{% else %}😞{% endif %}</span>
+      <span class="word">{% if 'Positive' in result %}Positive{% else %}Negative{% endif %}</span>
+    </div>
+    <div class="popup-actions"><a href="/" class="try-again">Analyze again</a></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script>
+  (function runConfetti() {
+    var duration = 1500;
+    var end = Date.now() + duration;
+    (function frame() {
+      confetti({particleCount:6, angle:60, spread:60, startVelocity:50, origin:{x:0}});
+      confetti({particleCount:6, angle:120, spread:60, startVelocity:50, origin:{x:1}});
+      if(Date.now()<end) requestAnimationFrame(frame);
+    })();
+  })();
+  </script>
+  {% endif %}
+</body>
+</html>
