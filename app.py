@@ -20,6 +20,20 @@ else:
 # Load word index
 word_index = imdb.get_word_index()
 
+# Load IMDB test dataset
+(_, _), (x_test, y_test) = imdb.load_data(num_words=max_features)
+
+# Pad test sequences
+x_test = sequence.pad_sequences(x_test, maxlen=maxlen)
+
+# Evaluate the model
+loss, accuracy = model.evaluate(x_test, y_test, verbose=0)
+
+print("=" * 40)
+print(f"Model Accuracy: {accuracy * 100:.2f}%")
+print(f"Model Loss: {loss:.4f}")
+print("=" * 40)
+
 # Rule-based word lists
 positive_words = ["love","fantastic","awesome","good","attractive",
                   "thrilling","wonderful","sexy","interesting","unbelievable","trending"]
